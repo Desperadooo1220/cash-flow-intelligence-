@@ -1,5 +1,5 @@
 # cash-flow-intelligence-
-Corporate Treasury Intelligence Dashboard | Financial Analytics &amp; Forecasting
+live demo : https://desperadooo1220.github.io/cash-flow-intelligence-/
 # Corporate Treasury Intelligence Dashboard
 
 **A Technology-Driven Approach to Centralized Cash Flow Management**

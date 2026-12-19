@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cash Flow Intelligence — Prysmian Group | J.P. Morgan Payments</title>
+<meta name="claude:search" content="Interactive cash flow dashboard with forecast scenarios (base, optimistic, stress test), alerts, an AI copilot panel and six charts. Switch between daily and weekly views and 30, 60 or 91 day horizons. Dark navy and gold treasury style, like a corporate treasury or banking analytics console.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#07101f;
+  --navy-2:#0a1628;
+  --navy-3:#0f1f3d;
+  --navy-4:#152847;
+  --navy-5:#1e3560;
+  --gold:#c9a84c;
+  --gold-light:#e0c068;
+  --gold-pale:#f5e6b8;
+  --gold-dim:rgba(201,168,76,0.15);
+  --gold-dim2:rgba(201,168,76,0.08);
+  --gold-border:rgba(201,168,76,0.25);
+  --text:#e8edf5;
+  --text-muted:#8ea3c3;
+  --border:rgba(255,255,255,0.07);
+  --border-gold:rgba(201,168,76,0.22);
+  --positive:#4caf82;
+  --negative:#e05a5a;
+  --warning:#f5a623;
+  --r-sm:6px;--r-md:10px;--r-lg:14px;
+}
+html,body{background:var(--navy);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:var(--text);min-height:100vh;font-size:14px;}
+button{font-family:inherit;cursor:pointer;}
+select{font-family:inherit;}
+.shell{max-width:1320px;margin:0 auto;background:var(--navy-2);border:1px solid var(--border-gold);border-radius:18px;overflow:hidden;box-shadow:0 32px 96px rgba(0,0,0,0.7);}
+
+/* ── HEADER ── */
+.header{background:var(--navy-3);border-bottom:1px solid var(--border-gold);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.header-left{display:flex;align-items:center;gap:16px;}
+.jpm-logo{background:var(--gold-dim);border:1px solid var(--border-gold);border-radius:8px;padding:7px 14px;font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;}
+.header-title{font-size:17px;font-weight:600;color:var(--gold-light);letter-spacing:.01em;}
+.header-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.header-right{display:flex;align-items:center;gap:6px;}
+.nav-pill{padding:6px 16px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid transparent;color:var(--text-muted);background:transparent;transition:all .2s;}
+.nav-pill:hover{color:var(--gold);border-color:var(--border-gold);}
+.nav-pill.active{background:var(--gold-dim);border-color:var(--gold);color:var(--gold);}
+.ai-live{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gold);background:var(--gold-dim);border:1px solid var(--border-gold);border-radius:20px;padding:5px 14px;font-weight:500;margin-left:8px;}
+.ai-dot{width:6px;height:6px;background:var(--positive);border-radius:50%;animation:pulse 2s ease-in-out infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── SECTIONS ── */
+.section{display:none;animation:fadeUp .4s ease;}
+.section.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── TOOLBAR ── */
+.toolbar{background:var(--navy-3);border-bottom:1px solid var(--border);padding:10px 28px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.tb-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;}
+.tb-sep{width:1px;height:22px;background:var(--border);}
+.period-btn{padding:4px 12px;border-radius:16px;font-size:11px;font-weight:500;border:1px solid transparent;color:var(--text-muted);background:transparent;transition:all .2s;}
+.period-btn:hover{color:var(--text);}
+.period-btn.active{background:var(--gold-dim);border-color:var(--gold);color:var(--gold);}
+.tb-select{padding:5px 10px;border-radius:var(--r-sm);border:1px solid var(--border-gold);background:var(--navy-4);color:var(--text);font-size:11px;}
+
+/* ── DASHBOARD LAYOUT ── */
+.dash-body{display:grid;grid-template-columns:1fr 300px;}
+.dash-main{padding:22px 26px;border-right:1px solid var(--border);}
+.dash-side{padding:20px 18px;background:var(--navy-3);}
+
+/* ── KPI ROW ── */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.kpi{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-md);padding:16px 18px;position:relative;overflow:hidden;transition:border-color .2s;}
+.kpi:hover{border-color:var(--gold);}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--gold-light));opacity:0;transition:opacity .2s;}
+.kpi:hover::after{opacity:1;}
+.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:7px;}
+.kpi-val{font-size:22px;font-weight:600;color:#fff;line-height:1.1;}
+.kpi-val .unit{font-size:13px;color:var(--text-muted);font-weight:400;}
+.kpi-delta{font-size:11px;margin-top:5px;color:var(--text-muted);}
+.kpi-delta .pos{color:var(--positive);font-weight:600;}
+.kpi-delta .neg{color:var(--negative);font-weight:600;}
+.kpi-ico{position:absolute;top:13px;right:15px;font-size:18px;opacity:.12;}
+
+/* ── CHART CARD ── */
+.chart-card{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-md);padding:18px 20px;margin-bottom:14px;}
+.chart-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;}
+.chart-ttl{font-size:13px;font-weight:600;color:var(--text);}
+.chart-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.chart-btns{display:flex;gap:6px;}
+.chart-btn{padding:3px 10px;border-radius:14px;font-size:11px;font-weight:500;border:1px solid var(--border-gold);background:transparent;color:var(--text-muted);transition:all .15s;}
+.chart-btn:hover{border-color:var(--gold);color:var(--gold);}
+.chart-btn.active{background:var(--gold-dim);border-color:var(--gold);color:var(--gold);}
+.chart-wrap{position:relative;width:100%;height:200px;}
+.legend{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.small-wrap{height:155px;}
+
+/* ── SIDE PANEL ── */
+.side-ttl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--gold);margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.side-sep{height:1px;background:var(--border);margin:16px 0;}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.mini-kpi{background:var(--navy-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 13px;}
+.mini-kpi-lbl{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;}
+.mini-kpi-val{font-size:18px;font-weight:600;color:var(--gold-light);line-height:1;}
+.mini-kpi-u{font-size:11px;color:var(--text-muted);font-weight:400;}
+.acc-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.acc-lbl{font-size:11px;color:var(--text-muted);width:54px;flex-shrink:0;}
+.bar-track{flex:1;height:5px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--gold-light));}
+.acc-pct{font-size:11px;color:var(--gold);font-weight:600;width:38px;text-align:right;flex-shrink:0;}
+.forecast-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:var(--r-sm);background:var(--navy-2);border:1px solid var(--border);margin-bottom:7px;transition:border-color .15s;}
+.forecast-row:hover{border-color:rgba(201,168,76,.4);}
+.fc-left .fc-dt{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;}
+.fc-left .fc-ent{font-size:12px;font-weight:500;color:var(--text);margin-top:2px;}
+.fc-right{text-align:right;}
+.fc-num{font-size:13px;font-weight:700;}
+.fc-num.pos{color:var(--positive);}
+.fc-num.neg{color:var(--negative);}
+.fc-conf{font-size:10px;color:var(--text-muted);}
+.insight-card{background:var(--gold-dim2);border:1px solid var(--border-gold);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s;}
+.insight-card:hover{border-color:rgba(201,168,76,.45);}
+.ins-type{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--gold);margin-bottom:4px;font-weight:700;}
+.ins-text{font-size:11px;color:var(--text);line-height:1.55;}
+
+/* ── ALERT BANNER ── */
+.alert-banner{background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.3);border-radius:var(--r-sm);padding:9px 13px;font-size:12px;color:#f8c96e;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.alert-banner.danger{background:rgba(224,90,90,.1);border-color:rgba(224,90,90,.3);color:#f08080;}
+.alert-banner.success{background:rgba(76,175,130,.1);border-color:rgba(76,175,130,.3);color:#6dd4a4;}
+
+/* ── DASHBOARD STEPS ── */
+.dash-step-bar{display:flex;align-items:center;gap:0;margin-bottom:22px;background:var(--navy-4);border:1px solid var(--border-gold);border-radius:12px;overflow:hidden;}
+.dash-step{flex:1;padding:13px 18px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:background .2s;border-right:1px solid var(--border);}
+.dash-step:last-child{border-right:none;}
+.dash-step:hover:not(.active){background:rgba(201,168,76,.05);}
+.dash-step.active{background:var(--gold-dim);}
+.dash-step.done{background:rgba(76,175,130,.07);}
+.ds-num{width:26px;height:26px;border-radius:50%;border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text-muted);flex-shrink:0;}
+.dash-step.active .ds-num{background:var(--gold);border-color:var(--gold);color:var(--navy-2);}
+.dash-step.done .ds-num{background:var(--positive);border-color:var(--positive);color:#fff;}
+.ds-info .ds-title{font-size:12px;font-weight:600;color:var(--text-muted);}
+.dash-step.active .ds-info .ds-title,.dash-step.done .ds-info .ds-title{color:var(--text);}
+.ds-info .ds-sub{font-size:10px;color:var(--text-muted);}
+.step-content{display:none;}
+.step-content.active{display:block;animation:fadeUp .35s ease;}
+
+/* ── DATA AGGREGATION ── */
+.sources-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;}
+.source-box{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-md);padding:18px;}
+.source-box-ttl{font-size:12px;font-weight:700;color:var(--gold);margin-bottom:14px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.06em;}
+.src-items{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.src-item{background:var(--navy-3);border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 12px;font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:7px;transition:all .3s;}
+.src-item.connected{background:rgba(76,175,130,.08);border-color:rgba(76,175,130,.35);color:var(--text);}
+.src-item.connected .src-dot{background:var(--positive);}
+.src-dot{width:6px;height:6px;border-radius:50%;background:var(--border-gold);flex-shrink:0;}
+.progress-box{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-md);padding:18px;margin-bottom:16px;}
+.progress-bar-outer{height:8px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden;margin:10px 0 6px;}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-light));border-radius:4px;transition:width .3s ease;width:0%;}
+.progress-info{font-size:12px;color:var(--text-muted);}
+.action-btn{background:linear-gradient(135deg,var(--gold) 0%,var(--gold-light) 100%);color:var(--navy-2);border:none;border-radius:8px;padding:11px 24px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.02em;}
+.action-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(201,168,76,.35);}
+.action-btn:disabled{opacity:.45;transform:none;box-shadow:none;cursor:not-allowed;}
+.action-btn.secondary{background:transparent;color:var(--gold);border:1px solid var(--gold);}
+.action-btn.secondary:hover{background:var(--gold-dim);}
+
+/* ── TRANSACTIONS TABLE ── */
+.tx-table{width:100%;border-collapse:collapse;font-size:12px;}
+.tx-table th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);padding:10px 12px;border-bottom:1px solid var(--border-gold);}
+.tx-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text);}
+.tx-table tr:hover td{background:var(--gold-dim2);}
+.tx-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;}
+.tx-badge.inflow{background:rgba(76,175,130,.15);color:var(--positive);}
+.tx-badge.outflow{background:rgba(224,90,90,.15);color:var(--negative);}
+.tx-cat{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;background:var(--gold-dim);color:var(--gold);}
+
+/* ── AI PROCESSING ── */
+.ai-steps{display:grid;gap:12px;margin-bottom:18px;}
+.ai-step{background:var(--navy-4);border:1px solid var(--border);border-radius:var(--r-md);padding:16px 18px;display:flex;align-items:center;gap:16px;transition:all .3s;}
+.ai-step.active{border-color:var(--gold);background:var(--gold-dim2);}
+.ai-step.done{border-color:rgba(76,175,130,.4);background:rgba(76,175,130,.06);}
+.ai-step-ico{width:40px;height:40px;border-radius:10px;background:var(--navy-3);border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.ai-step.active .ai-step-ico{background:var(--gold-dim);border-color:var(--gold);}
+.ai-step.done .ai-step-ico{background:rgba(76,175,130,.12);border-color:rgba(76,175,130,.4);}
+.ai-step-info .ai-step-title{font-size:13px;font-weight:600;color:var(--text-muted);}
+.ai-step.active .ai-step-info .ai-step-title,.ai-step.done .ai-step-info .ai-step-title{color:var(--text);}
+.ai-step-info .ai-step-desc{font-size:11px;color:var(--text-muted);margin-top:3px;}
+.ai-step-status{margin-left:auto;font-size:12px;font-weight:600;white-space:nowrap;}
+.spin{display:inline-block;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-progress-row{display:flex;align-items:center;gap:12px;margin:10px 0;}
+.ai-pct{font-size:14px;font-weight:700;color:var(--gold);min-width:40px;}
+
+/* ── RESULTS ── */
+.results-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
+.result-card{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-md);padding:18px;text-align:center;}
+.result-card .rc-ico{font-size:28px;margin-bottom:8px;}
+.result-card .rc-val{font-size:28px;font-weight:700;color:var(--gold-light);line-height:1.1;}
+.result-card .rc-lbl{font-size:11px;color:var(--text-muted);margin-top:5px;text-transform:uppercase;letter-spacing:.06em;}
+.result-card .rc-delta{font-size:11px;color:var(--positive);margin-top:3px;font-weight:600;}
+
+/* ── FORECAST SECTION ── */
+.forecast-section{padding:24px 28px;}
+.section-hdr{margin-bottom:20px;}
+.section-ttl{font-size:20px;font-weight:700;color:var(--text);}
+.section-sub{font-size:12px;color:var(--text-muted);margin-top:4px;}
+.forecast-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.scenario-btns{display:flex;gap:8px;margin-bottom:18px;}
+.sc-btn{padding:7px 18px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--border-gold);color:var(--text-muted);background:transparent;transition:all .2s;}
+.sc-btn:hover{color:var(--gold);border-color:var(--gold);}
+.sc-btn.active{background:var(--gold-dim);border-color:var(--gold);color:var(--gold);}
+.sc-btn.sc-base{border-color:var(--gold);}
+.sc-btn.sc-optimistic{border-color:rgba(76,175,130,.5);color:rgba(76,175,130,.7);}
+.sc-btn.sc-optimistic.active{background:rgba(76,175,130,.1);border-color:var(--positive);color:var(--positive);}
+.sc-btn.sc-stress{border-color:rgba(224,90,90,.5);color:rgba(224,90,90,.7);}
+.sc-btn.sc-stress.active{background:rgba(224,90,90,.1);border-color:var(--negative);color:var(--negative);}
+.forecast-wrap{height:260px;}
+.forecast-entity-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+
+/* ── ALERTS SECTION ── */
+.alerts-section{padding:24px 28px;}
+.alerts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;}
+.alert-card{background:var(--navy-4);border:1px solid var(--border);border-radius:var(--r-md);padding:18px;transition:border-color .2s;}
+.alert-card:hover{border-color:rgba(201,168,76,.4);}
+.alert-card.critical{border-left:3px solid var(--negative);}
+.alert-card.warning{border-left:3px solid var(--warning);}
+.alert-card.info{border-left:3px solid var(--gold);}
+.alert-card.ok{border-left:3px solid var(--positive);}
+.alert-type{font-size:10px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:6px;}
+.alert-type.critical{color:var(--negative);}
+.alert-type.warning{color:var(--warning);}
+.alert-type.info{color:var(--gold);}
+.alert-type.ok{color:var(--positive);}
+.alert-card-ttl{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.alert-card-desc{font-size:12px;color:var(--text-muted);line-height:1.55;}
+.alert-card-meta{display:flex;align-items:center;justify-content:space-between;margin-top:12px;}
+.alert-entity{font-size:11px;color:var(--text-muted);}
+.alert-action{padding:4px 12px;border-radius:10px;font-size:11px;font-weight:600;border:none;background:var(--gold-dim);color:var(--gold);cursor:pointer;transition:background .15s;}
+.alert-action:hover{background:rgba(201,168,76,.25);}
+.alerts-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.as-card{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-md);padding:14px 16px;text-align:center;}
+.as-num{font-size:28px;font-weight:700;line-height:1.1;}
+.as-lbl{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px;}
+.as-num.critical{color:var(--negative);}
+.as-num.warning{color:var(--warning);}
+.as-num.info{color:var(--gold);}
+.as-num.ok{color:var(--positive);}
+
+/* ── COPILOT SECTION ── */
+.copilot-section{padding:24px 28px;}
+.copilot-layout{display:grid;grid-template-columns:1fr 300px;gap:20px;margin-top:18px;}
+.chat-box{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;height:560px;}
+.chat-hdr{padding:14px 18px;border-bottom:1px solid var(--border-gold);background:var(--navy-3);display:flex;align-items:center;gap:10px;}
+.chat-hdr-ico{width:34px;height:34px;border-radius:8px;background:var(--gold-dim);border:1px solid var(--border-gold);display:flex;align-items:center;justify-content:center;font-size:16px;}
+.chat-hdr-ttl{font-size:13px;font-weight:600;color:var(--text);}
+.chat-hdr-sub{font-size:11px;color:var(--text-muted);}
+.chat-hdr .ai-dot{margin-left:auto;}
+.chat-messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px;}
+.chat-messages::-webkit-scrollbar{width:4px;}
+.chat-messages::-webkit-scrollbar-track{background:transparent;}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border-gold);border-radius:2px;}
+.msg{max-width:85%;display:flex;flex-direction:column;gap:4px;}
+.msg.user{align-self:flex-end;}
+.msg.bot{align-self:flex-start;}
+.msg-bubble{padding:11px 14px;border-radius:12px;font-size:12px;line-height:1.6;}
+.msg.user .msg-bubble{background:var(--gold-dim);border:1px solid var(--border-gold);color:var(--text);border-radius:12px 12px 4px 12px;}
+.msg.bot .msg-bubble{background:var(--navy-3);border:1px solid var(--border);color:var(--text);border-radius:12px 12px 12px 4px;}
+.msg-meta{font-size:10px;color:var(--text-muted);}
+.msg.user .msg-meta{text-align:right;}
+.chat-footer{padding:12px 14px;border-top:1px solid var(--border);background:var(--navy-3);}
+.chat-input-row{display:flex;gap:8px;}
+.chat-input{flex:1;background:var(--navy-2);border:1px solid var(--border-gold);border-radius:8px;padding:9px 14px;font-size:12px;color:var(--text);transition:border-color .15s;}
+.chat-input:focus{outline:none;border-color:rgba(201,168,76,.55);}
+.chat-input::placeholder{color:var(--text-muted);}
+.chat-send{background:linear-gradient(135deg,var(--gold),var(--gold-light));color:var(--navy-2);border:none;border-radius:8px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .2s;}
+.chat-send:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(201,168,76,.3);}
+.typing-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);animation:typing 1.2s ease-in-out infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes typing{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.suggestions-panel{display:flex;flex-direction:column;gap:8px;}
+.sug-ttl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);font-weight:700;margin-bottom:4px;}
+.sug-btn{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-md);padding:12px 14px;text-align:left;color:var(--text-muted);font-size:12px;transition:all .2s;line-height:1.45;}
+.sug-btn:hover{border-color:var(--gold);color:var(--text);background:var(--gold-dim2);}
+.sug-ico{font-size:14px;display:block;margin-bottom:5px;}
+.copilot-stats{background:var(--navy-4);border:1px solid var(--border-gold);border-radius:var(--r-md);padding:14px;margin-top:10px;}
+.cps-ttl{font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;}
+.cps-row{display:flex;align-items:center;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px solid var(--border);}
+.cps-row:last-child{border-bottom:none;}
+.cps-lbl{color:var(--text-muted);}
+.cps-val{color:var(--gold-light);font-weight:600;}
+
+/* ── FOOTER ── */
+.footer{background:var(--navy-3);border-top:1px solid var(--border-gold);padding:12px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--text-muted);}
+.footer-brand{color:var(--gold);font-weight:600;}
+.footer-right{display:flex;gap:18px;align-items:center;}
+.f-status{display:flex;align-items:center;gap:5px;}
+.footer-designers{color:var(--gold);font-weight:500;font-style:italic;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .dash-body,.copilot-layout{grid-template-columns:1fr;}
+  .kpi-row,.forecast-kpis,.alerts-summary{grid-template-columns:repeat(2,1fr);}
+  .bottom-row,.sources-grid,.alerts-grid,.forecast-entity-grid,.results-grid{grid-template-columns:1fr;}
+  .dash-main,.dash-side,.forecast-section,.alerts-section,.copilot-section{padding:14px 16px;}
+}
+@media(max-width:600px){
+  body{padding:0;}
+  .shell{border-radius:0;border-left:none;border-right:none;}
+  .header{padding:12px 16px;}
+  .dash-step-bar{flex-direction:column;}
+  .dash-step{border-right:none;border-bottom:1px solid var(--border);}
+  .kpi-row,.forecast-kpis,.alerts-summary{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+<!-- ══ HEADER ══ -->
+<div class="header">
+  <div class="header-left">
+    <div class="jpm-logo">J.P. Morgan Payments</div>
+    <div>
+      <div class="header-title">Cash Flow Intelligence</div>
+      <div class="header-sub">Prysmian Group — Global Treasury Operations</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="nav-pill active" onclick="showSection('dashboard',this)">Dashboard</button>
+    <button class="nav-pill" onclick="showSection('forecast',this)">Forecast</button>
+    <button class="nav-pill" onclick="showSection('alerts',this)">Alerts</button>
+    <button class="nav-pill" onclick="showSection('copilot',this)">AI Copilot</button>
+    <div class="ai-live"><div class="ai-dot"></div>AI Active</div>
+  </div>
+</div>
+
+<!-- ══ TOOLBAR ══ -->
+<div class="toolbar">
+  <span class="tb-label">Period</span>
+  <button class="period-btn active" onclick="setPeriod(this,30)">30 days</button>
+  <button class="period-btn" onclick="setPeriod(this,60)">60 days</button>
+  <button class="period-btn" onclick="setPeriod(this,91)">91 days</button>
+  <div class="tb-sep"></div>
+  <span class="tb-label">Entity</span>
+  <select class="tb-select" onchange="refreshMain()">
+    <option>All 10 Entities</option>
+    <option>Prysmian S.p.A. — Italy</option>
+    <option>Prysmian US Inc.</option>
+    <option>Prysmian Canada</option>
+    <option>Draka USA</option>
+    <option>Prysmian Germany GmbH</option>
+    <option>Prysmian UK Ltd</option>
+    <option>Prysmian Brazil</option>
+    <option>Prysmian China</option>
+    <option>Prysmian Australia</option>
+    <option>Prysmian Middle East</option>
+  </select>
+  <div class="tb-sep"></div>
+  <span class="tb-label">Account</span>
+  <select class="tb-select">
+    <option>All 13 Accounts</option>
+    <option>Operating — Main</option>
+    <option>Payroll</option>
+    <option>Treasury Reserve</option>
+    <option>Intercompany Pool</option>
+    <option>Commodity Hedge</option>
+  </select>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECTION 1: DASHBOARD
+══════════════════════════════════════ -->
+<div id="sec-dashboard" class="section active">
+  <div class="dash-body">
+
+    <!-- ─ MAIN ─ -->
+    <div class="dash-main">
+
+      <!-- Step Progress Bar -->
+      <div class="dash-step-bar" id="dashStepBar">
+        <div class="dash-step active" id="dstep-0" onclick="goDashStep(0)">
+          <div class="ds-num">1</div>
+          <div class="ds-info"><div class="ds-title">Data Aggregation</div><div class="ds-sub">13 Banks · 10 ERPs</div></div>
+        </div>
+        <div class="dash-step" id="dstep-1" onclick="goDashStep(1)">
+          <div class="ds-num">2</div>
+          <div class="ds-info"><div class="ds-title">AI Processing</div><div class="ds-sub">Pattern · Forecast · Anomaly</div></div>
+        </div>
+        <div class="dash-step" id="dstep-2" onclick="goDashStep(2)">
+          <div class="ds-num">3</div>
+          <div class="ds-info"><div class="ds-title">Live Results</div><div class="ds-sub">KPIs · Charts · Insights</div></div>
+        </div>
+      </div>
+
+      <!-- STEP 0: DATA AGGREGATION -->
+      <div class="step-content active" id="sc-0">
+        <div class="sources-grid">
+          <div class="source-box">
+            <div class="source-box-ttl">🏦 Banking Connections <span style="color:var(--text-muted);font-weight:400;margin-left:auto;font-size:10px;" id="bankCount">0 / 13</span></div>
+            <div class="src-items" id="bankItems">
+              <div class="src-item" id="bank-0"><div class="src-dot"></div>J.P. Morgan — NY</div>
+              <div class="src-item" id="bank-1"><div class="src-dot"></div>UniCredit — IT</div>
+              <div class="src-item" id="bank-2"><div class="src-dot"></div>Intesa Sanpaolo</div>
+              <div class="src-item" id="bank-3"><div class="src-dot"></div>BNP Paribas — FR</div>
+              <div class="src-item" id="bank-4"><div class="src-dot"></div>Deutsche Bank</div>
+              <div class="src-item" id="bank-5"><div class="src-dot"></div>HSBC — UK</div>
+              <div class="src-item" id="bank-6"><div class="src-dot"></div>Barclays</div>
+              <div class="src-item" id="bank-7"><div class="src-dot"></div>Bank of America</div>
+              <div class="src-item" id="bank-8"><div class="src-dot"></div>Citi — NY</div>
+              <div class="src-item" id="bank-9"><div class="src-dot"></div>Santander — ES</div>
+              <div class="src-item" id="bank-10"><div class="src-dot"></div>ICBC — CN</div>
+              <div class="src-item" id="bank-11"><div class="src-dot"></div>ANZ — AU</div>
+              <div class="src-item" id="bank-12"><div class="src-dot"></div>Emirates NBD</div>
+            </div>
+          </div>
+          <div class="source-box">
+            <div class="source-box-ttl">⚙️ ERP Systems <span style="color:var(--text-muted);font-weight:400;margin-left:auto;font-size:10px;" id="erpCount">0 / 10</span></div>
+            <div class="src-items" id="erpItems">
+              <div class="src-item" id="erp-0"><div class="src-dot"></div>SAP S/4HANA — Core</div>
+              <div class="src-item" id="erp-1"><div class="src-dot"></div>SAP Ariba — Procurement</div>
+              <div class="src-item" id="erp-2"><div class="src-dot"></div>Oracle Financials</div>
+              <div class="src-item" id="erp-3"><div class="src-dot"></div>Kyriba TMS</div>
+              <div class="src-item" id="erp-4"><div class="src-dot"></div>ION Treasury</div>
+              <div class="src-item" id="erp-5"><div class="src-dot"></div>Coupa — AP</div>
+              <div class="src-item" id="erp-6"><div class="src-dot"></div>Salesforce CRM</div>
+              <div class="src-item" id="erp-7"><div class="src-dot"></div>Workday HCM</div>
+              <div class="src-item" id="erp-8"><div class="src-dot"></div>Bloomberg Data</div>
+              <div class="src-item" id="erp-9"><div class="src-dot"></div>FX Rates Feed</div>
+            </div>
+          </div>
+        </div>
+        <div class="progress-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:600;color:var(--text);">Connection Progress</span>
+            <span style="font-size:12px;color:var(--gold);font-weight:700;" id="progressPct">0%</span>
+          </div>
+          <div class="progress-bar-outer"><div class="progress-bar-fill" id="progressFill"></div></div>
+          <div class="progress-info" id="progressInfo">Click "Start Aggregation" to connect all data sources automatically.</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button class="action-btn" id="startAggBtn" onclick="startAggregation()">▶ Start Aggregation</button>
+          <button class="action-btn secondary" id="categorizeBtn" onclick="catTxAndNext()" disabled>Categorize & Proceed →</button>
+          <span style="font-size:11px;color:var(--text-muted);margin-left:4px;" id="aggStatus"></span>
+        </div>
+        <!-- Transaction preview -->
+        <div id="txPreview" style="display:none;margin-top:18px;">
+          <div style="font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">📋 Live Transaction Feed — AI Categorization</div>
+          <div style="overflow-x:auto;">
+            <table class="tx-table">
+              <thead><tr>
+                <th>Date</th><th>Entity</th><th>Description</th><th>Amount</th><th>Type</th><th>AI Category</th>
+              </tr></thead>
+              <tbody id="txTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1: AI PROCESSING -->
+      <div class="step-content" id="sc-1">
+        <div class="alert-banner">⚡ J.P. Morgan AI Engine is analyzing 14,280 transactions across all entities and accounts.</div>
+        <div class="ai-steps">
+          <div class="ai-step" id="aiStep-0">
+            <div class="ai-step-ico">🔍</div>
+            <div class="ai-step-info">
+              <div class="ai-step-title">Pattern Recognition</div>
+              <div class="ai-step-desc">Detecting recurring payment cycles, seasonal trends, and behavioral clusters across 36 months of history</div>
+            </div>
+            <div class="ai-step-status" id="aiStat-0" style="color:var(--text-muted);">Queued</div>
+          </div>
+          <div class="ai-step" id="aiStep-1">
+            <div class="ai-step-ico">📈</div>
+            <div class="ai-step-info">
+              <div class="ai-step-title">Trend Analysis & Correlation</div>
+              <div class="ai-step-desc">Mapping cash flow patterns against commodity prices (copper, aluminium), FX rates, and macro indicators</div>
+            </div>
+            <div class="ai-step-status" id="aiStat-1" style="color:var(--text-muted);">Queued</div>
+          </div>
+          <div class="ai-step" id="aiStep-2">
+            <div class="ai-step-ico">🚨</div>
+            <div class="ai-step-info">
+              <div class="ai-step-title">Anomaly Detection</div>
+              <div class="ai-step-desc">Identifying unusual payment timing, size deviations, and potential fraud signals using isolation forest model</div>
+            </div>
+            <div class="ai-step-status" id="aiStat-2" style="color:var(--text-muted);">Queued</div>
+          </div>
+          <div class="ai-step" id="aiStep-3">
+            <div class="ai-step-ico">🔮</div>
+            <div class="ai-step-info">
+              <div class="ai-step-title">91-Day Cash Forecast</div>
+              <div class="ai-step-desc">Generating probabilistic scenarios (base / optimistic / stress) using LSTM neural network with 97.3% accuracy</div>
+            </div>
+            <div class="ai-step-status" id="aiStat-3" style="color:var(--text-muted);">Queued</div>
+          </div>
+        </div>
+        <div class="progress-box">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="ai-pct" id="aiPct">0%</div>
+            <div style="flex:1">
+              <div class="progress-bar-outer"><div class="progress-bar-fill" id="aiProgressFill"></div></div>
+              <div class="progress-info" id="aiProgressInfo">Click "Run AI Engine" to begin intelligent analysis.</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+          <button class="action-btn" id="runAIBtn" onclick="runAI()">🤖 Run AI Engine</button>
+          <button class="action-btn secondary" id="viewResultsBtn" onclick="goDashStep(2)" disabled>View Results →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: RESULTS -->
+      <div class="step-content" id="sc-2">
+        <div class="alert-banner success">✅ AI Analysis Complete — All 10 entities processed. Manual work reduced from 20 hrs/week to under 5 minutes.</div>
+        <div class="results-grid">
+          <div class="result-card">
+            <div class="rc-ico">💰</div>
+            <div class="rc-val">$<span id="r-balance">0</span><span style="font-size:16px">M</span></div>
+            <div class="rc-lbl">Total Global Balance</div>
+            <div class="rc-delta">↑ 8.3% vs prior period</div>
+          </div>
+          <div class="result-card">
+            <div class="rc-ico">📊</div>
+            <div class="rc-val"><span id="r-accuracy">0</span>%</div>
+            <div class="rc-lbl">Forecast Accuracy</div>
+            <div class="rc-delta">+3.1pp improvement</div>
+          </div>
+          <div class="result-card">
+            <div class="rc-ico">⚡</div>
+            <div class="rc-val">$<span id="r-savings">0</span>K</div>
+            <div class="rc-lbl">Annual Savings</div>
+            <div class="rc-delta">↑ vs manual process</div>
+          </div>
+        </div>
+        <!-- Live KPI Row -->
+        <div class="kpi-row" id="liveKpis" style="margin-bottom:16px;">
+          <div class="kpi">
+            <div class="kpi-label">Today's Inflow</div>
+            <div class="kpi-val">$4.57<span class="unit">M</span></div>
+            <div class="kpi-delta"><span class="pos">↑ 12%</span> vs last week</div>
+            <div class="kpi-ico">↑</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Today's Outflow</div>
+            <div class="kpi-val">$3.23<span class="unit">M</span></div>
+            <div class="kpi-delta"><span class="neg">↑ 4%</span> vs last week</div>
+            <div class="kpi-ico">↓</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Net Position</div>
+            <div class="kpi-val">$1.34<span class="unit">M</span></div>
+            <div class="kpi-delta"><span class="pos">↑ 21%</span> vs yesterday</div>
+            <div class="kpi-ico">≈</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Forecast Horizon</div>
+            <div class="kpi-val">91<span class="unit">days</span></div>
+            <div class="kpi-delta">97.3% confidence</div>
+            <div class="kpi-ico">📅</div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <div><div class="chart-ttl">Cash Flow Overview</div><div class="chart-sub">Inflows, outflows and AI forecast — All entities</div></div>
+            <div class="chart-btns">
+              <button class="chart-btn active" onclick="setMode(this,'combined')">Combined</button>
+              <button class="chart-btn" onclick="setMode(this,'net')">Net</button>
+              <button class="chart-btn" onclick="setMode(this,'forecast')">Forecast</button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+          <div class="legend">
+            <div class="legend-item"><div class="leg-dot" style="background:#4caf82"></div>Inflows</div>
+            <div class="legend-item"><div class="leg-dot" style="background:#e05a5a"></div>Outflows</div>
+            <div class="legend-item"><div class="leg-dot" style="background:var(--gold)"></div>AI Forecast</div>
+          </div>
+        </div>
+        <div class="bottom-row">
+          <div class="chart-card">
+            <div class="chart-hdr"><div><div class="chart-ttl">Transaction Categories</div><div class="chart-sub">Distribution by type</div></div></div>
+            <div class="chart-wrap small-wrap"><canvas id="catChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-hdr"><div><div class="chart-ttl">Entity Net Positions</div><div class="chart-sub">By subsidiary ($M)</div></div></div>
+            <div class="chart-wrap small-wrap"><canvas id="entityChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─ SIDE ─ -->
+    <div class="dash-side">
+      <div class="side-ttl">📊 AI Performance Metrics</div>
+      <div class="mini-grid">
+        <div class="mini-kpi"><div class="mini-kpi-lbl">Banks</div><div class="mini-kpi-val">13<span class="mini-kpi-u"></span></div></div>
+        <div class="mini-kpi"><div class="mini-kpi-lbl">ERPs</div><div class="mini-kpi-val">10<span class="mini-kpi-u"></span></div></div>
+        <div class="mini-kpi"><div class="mini-kpi-lbl">Accuracy</div><div class="mini-kpi-val">97.3<span class="mini-kpi-u">%</span></div></div>
+        <div class="mini-kpi"><div class="mini-kpi-lbl">Horizon</div><div class="mini-kpi-val">91<span class="mini-kpi-u">d</span></div></div>
+      </div>
+      <div class="side-ttl">🎯 Forecast Accuracy by Entity</div>
+      <div class="acc-row"><div class="acc-lbl">IT Core</div><div class="bar-track"><div class="bar-fill" style="width:98%"></div></div><div class="acc-pct">98.1%</div></div>
+      <div class="acc-row"><div class="acc-lbl">US Ops</div><div class="bar-track"><div class="bar-fill" style="width:97%"></div></div><div class="acc-pct">97.4%</div></div>
+      <div class="acc-row"><div class="acc-lbl">Germany</div><div class="bar-track"><div class="bar-fill" style="width:96%"></div></div><div class="acc-pct">96.8%</div></div>
+      <div class="acc-row"><div class="acc-lbl">UK</div><div class="bar-track"><div class="bar-fill" style="width:95%"></div></div><div class="acc-pct">95.2%</div></div>
+      <div class="acc-row"><div class="acc-lbl">Brazil</div><div class="bar-track"><div class="bar-fill" style="width:93%"></div></div><div class="acc-pct">93.7%</div></div>
+      <div class="side-sep"></div>
+      <div class="side-ttl">🔮 Upcoming Forecasts</div>
+      <div class="forecast-row">
+        <div class="fc-left"><div class="fc-dt">Next 7 Days</div><div class="fc-ent">Prysmian US Inc.</div></div>
+        <div class="fc-right"><div class="fc-num pos">+$8.2M</div><div class="fc-conf">94% confidence</div></div>
+      </div>
+      <div class="forecast-row">
+        <div class="fc-left"><div class="fc-dt">Next 14 Days</div><div class="fc-ent">Draka USA</div></div>
+        <div class="fc-right"><div class="fc-num neg">−$3.1M</div><div class="fc-conf">91% confidence</div></div>
+      </div>
+      <div class="forecast-row">
+        <div class="fc-left"><div class="fc-dt">Next 30 Days</div><div class="fc-ent">Prysmian Italy</div></div>
+        <div class="fc-right"><div class="fc-num pos">+$14.7M</div><div class="fc-conf">89% confidence</div></div>
+      </div>
+      <div class="forecast-row">
+        <div class="fc-left"><div class="fc-dt">Next 30 Days</div><div class="fc-ent">Germany GmbH</div></div>
+        <div class="fc-right"><div class="fc-num neg">−$2.4M</div><div class="fc-conf">87% confidence</div></div>
+      </div>
+      <div class="side-sep"></div>
+      <div class="side-ttl">💡 AI Insights</div>
+      <div class="insight-card">
+        <div class="ins-type">🔔 Cash Concentration Opportunity</div>
+        <div class="ins-text">$18.4M idle across 5 subsidiaries. Auto-sweeping to master account could earn +$142K in interest.</div>
+      </div>
+      <div class="insight-card">
+        <div class="ins-type">⚠️ FX Exposure Alert</div>
+        <div class="ins-text">EUR/USD exposure of €12.2M unhedged. AI recommends forward contract at current rates.</div>
+      </div>
+      <div class="insight-card">
+        <div class="ins-type">✅ Payment Optimization</div>
+        <div class="ins-text">Rescheduling 3 large supplier payments by 2 days avoids a projected $4.1M liquidity gap in Germany.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECTION 2: FORECAST
+══════════════════════════════════════ -->
+<div id="sec-forecast" class="section">
+  <div class="forecast-section">
+    <div class="section-hdr">
+      <div class="section-ttl">91-Day Cash Flow Forecast</div>
+      <div class="section-sub">AI-powered probabilistic forecasting across all entities — updated in real time</div>
+    </div>
+    <div class="forecast-kpis">
+      <div class="kpi">
+        <div class="kpi-label">Expected Net (30d)</div>
+        <div class="kpi-val">$<span style="color:var(--positive);">+42.3</span><span class="unit">M</span></div>
+        <div class="kpi-delta"><span class="pos">97%</span> confidence</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Expected Net (60d)</div>
+        <div class="kpi-val">$<span style="color:var(--positive);">+78.1</span><span class="unit">M</span></div>
+        <div class="kpi-delta"><span class="pos">93%</span> confidence</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Expected Net (91d)</div>
+        <div class="kpi-val">$<span style="color:var(--positive);">+119.4</span><span class="unit">M</span></div>
+        <div class="kpi-delta"><span class="pos">89%</span> confidence</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Liquidity Risk Days</div>
+        <div class="kpi-val" style="color:var(--warning);">3<span class="unit">days</span></div>
+        <div class="kpi-delta"><span style="color:var(--warning);">Moderate</span> risk level</div>
+      </div>
+    </div>
+    <div class="scenario-btns">
+      <span style="font-size:11px;color:var(--text-muted);margin-right:4px;text-transform:uppercase;letter-spacing:.06em;">Scenario:</span>
+      <button class="sc-btn sc-base active" onclick="setScenario(this,'base')">Base Case</button>
+      <button class="sc-btn sc-optimistic" onclick="setScenario(this,'optimistic')">Optimistic</button>
+      <button class="sc-btn sc-stress" onclick="setScenario(this,'stress')">Stress Test</button>
+    </div>
+    <div class="chart-card">
+      <div class="chart-hdr">
+        <div><div class="chart-ttl">91-Day Cash Flow Projection</div><div class="chart-sub" id="forecastScenarioLabel">Base Case — most likely scenario based on historical patterns</div></div>
+        <div class="chart-btns">
+          <button class="chart-btn active" onclick="setFcView(this,'daily')">Daily</button>
+          <button class="chart-btn" onclick="setFcView(this,'weekly')">Weekly</button>
+        </div>
+      </div>
+      <div class="forecast-wrap"><canvas id="forecastChart"></canvas></div>
+      <div class="legend">
+        <div class="legend-item"><div class="leg-dot" style="background:#4caf82"></div>Inflows</div>
+        <div class="legend-item"><div class="leg-dot" style="background:#e05a5a"></div>Outflows</div>
+        <div class="legend-item"><div class="leg-dot" style="background:var(--gold)"></div>Net Position</div>
+        <div class="legend-item"><div class="leg-dot" style="background:rgba(201,168,76,.35);border:1px dashed var(--gold)"></div>AI Confidence Band</div>
+      </div>
+    </div>
+    <div class="forecast-entity-grid">
+      <div class="chart-card">
+        <div class="chart-hdr"><div><div class="chart-ttl">Entity Forecast Breakdown</div><div class="chart-sub">30-day net by subsidiary ($M)</div></div></div>
+        <div style="height:200px;"><canvas id="fcEntityChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-hdr"><div><div class="chart-ttl">Currency Exposure</div><div class="chart-sub">Unhedged FX position by currency</div></div></div>
+        <div style="height:200px;"><canvas id="fxChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECTION 3: ALERTS
+══════════════════════════════════════ -->
+<div id="sec-alerts" class="section">
+  <div class="alerts-section">
+    <div class="section-hdr">
+      <div class="section-ttl">Intelligent Alerts & Notifications</div>
+      <div class="section-sub">AI-generated alerts ranked by urgency across all entities and accounts</div>
+    </div>
+    <div class="alerts-summary">
+      <div class="as-card"><div class="as-num critical">3</div><div class="as-lbl">Critical</div></div>
+      <div class="as-card"><div class="as-num warning">7</div><div class="as-lbl">Warning</div></div>
+      <div class="as-card"><div class="as-num info">12</div><div class="as-lbl">Informational</div></div>
+      <div class="as-card"><div class="as-num ok">28</div><div class="as-lbl">Resolved</div></div>
+    </div>
+    <div class="alert-banner danger">🚨 3 critical alerts require immediate action. Germany liquidity shortfall expected in 4 days.</div>
+    <div class="alerts-grid">
+      <div class="alert-card critical">
+        <div class="alert-type critical">🔴 Critical — Liquidity Shortfall</div>
+        <div class="alert-card-ttl">Germany GmbH: $4.1M Gap Projected</div>
+        <div class="alert-card-desc">AI projects a $4.1M liquidity shortfall in Prysmian Germany GmbH accounts within 4 business days due to overlapping supplier payments and delayed AR collections.</div>
+        <div class="alert-card-meta">
+          <div class="alert-entity">🏢 Germany GmbH · Deutsche Bank</div>
+          <button class="alert-action" onclick="dismissAlert(this)">Resolve →</button>
+        </div>
+      </div>
+      <div class="alert-card critical">
+        <div class="alert-type critical">🔴 Critical — FX Risk</div>
+        <div class="alert-card-ttl">EUR/USD Exposure: €12.2M Unhedged</div>
+        <div class="alert-card-desc">Significant unhedged EUR/USD exposure of €12.2M detected across 3 entities. A 2% adverse move would result in ~$244K loss. Hedging recommended immediately.</div>
+        <div class="alert-card-meta">
+          <div class="alert-entity">🌍 Multi-entity · FX Desk</div>
+          <button class="alert-action" onclick="dismissAlert(this)">Hedge Now →</button>
+        </div>
+      </div>
+      <div class="alert-card critical">
+        <div class="alert-type critical">🔴 Critical — Anomaly Detected</div>
+        <div class="alert-card-ttl">Unusual Payment Pattern — Brazil Ops</div>
+        <div class="alert-card-desc">AI isolation forest model flagged 3 outflows to a new counterparty totaling $2.3M over 48 hours. Pattern deviates 4.7σ from historical baseline. Verification required.</div>
+        <div class="alert-card-meta">
+          <div class="alert-entity">🇧🇷 Prysmian Brazil · Banco do Brasil</div>
+          <button class="alert-action" onclick="dismissAlert(this)">Investigate →</button>
+        </div>
+      </div>
+      <div class="alert-card warning">
+        <div class="alert-type warning">🟡 Warning — Concentration Risk</div>
+        <div class="alert-card-ttl">$18.4M Idle Cash — Optimization Opportunity</div>
+        <div class="alert-card-desc">AI detected $18.4M sitting idle across 5 subsidiary operating accounts. Cash sweeping to central treasury pool could generate ~$142K in additional interest income.</div>
+        <div class="alert-card-meta">
+          <div class="alert-entity">🏦 5 Entities · Treasury Pool</div>
+          <button class="alert-action" onclick="dismissAlert(this)">Sweep →</button>
+        </div>
+      </div>
+      <div class="alert-card warning">
+        <div class="alert-type warning">🟡 Warning — AR Collection Delay</div>
+        <div class="alert-card-ttl">Top 3 Customers: $9.7M Overdue</div>
+        <div class="alert-card-desc">Three strategic customers — Enel, Terna, and National Grid — have outstanding invoices totaling $9.7M, averaging 14 days past due. Early collection action recommended.</div>
+        <div class="alert-card-meta">
+          <div class="alert-entity">🧾 AR — Italy & UK</div>
+          <button class="alert-action" onclick="dismissAlert(this)">Chase →</button>
+        </div>
+      </div>
+      <div class="alert-card info">
+        <div class="alert-type info">🔵 Info — Rate Opportunity</div>
+        <div class="alert-card-ttl">Money Market Yield Improvement Available</div>
+        <div class="alert-card-desc">Current overnight sweep rate of 4.85% p.a. can be improved to 5.12% by shifting $30M to J.P. Morgan's enhanced liquidity fund. No additional risk profile change required.</div>
+        <div class="alert-card-meta">
+          <div class="alert-entity">💼 Treasury — J.P. Morgan</div>
+          <button class="alert-action" onclick="dismissAlert(this)">Review →</button>
+        </div>
+      </div>
+      <div class="alert-card ok">
+        <div class="alert-type ok">✅ Resolved — Payroll</div>
+        <div class="alert-card-ttl">All Payroll Funding Confirmed</div>
+        <div class="alert-card-desc">Payroll funding across all 10 entities totaling $6.8M has been confirmed and pre-positioned. No action required. Next payroll cycle in 12 days.</div>
+        <div class="alert-card-meta">
+          <div class="alert-entity">👥 All Entities · Payroll</div>
+          <button class="alert-action">View Details</button>
+        </div>
+      </div>
+      <div class="alert-card ok">
+        <div class="alert-type ok">✅ Resolved — Intercompany</div>
+        <div class="alert-card-ttl">Q3 Intercompany Netting Complete</div>
+        <div class="alert-card-desc">Quarterly intercompany netting across 10 entities completed successfully. Net settlement of $34.2M processed, reducing external funding needs by 18%.</div>
+        <div class="alert-card-meta">
+          <div class="alert-entity">🔄 Intercompany · All Entities</div>
+          <button class="alert-action">View Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SECTION 4: AI COPILOT
+══════════════════════════════════════ -->
+<div id="sec-copilot" class="section">
+  <div class="copilot-section">
+    <div class="section-hdr">
+      <div class="section-ttl">AI Copilot — Treasury Intelligence Assistant</div>
+      <div class="section-sub">Ask anything about Prysmian Group's cash flow, liquidity, forecasts, and risk exposure</div>
+    </div>
+    <div class="copilot-layout">
+      <!-- Chat Box -->
+      <div class="chat-box">
+        <div class="chat-hdr">
+          <div class="chat-hdr-ico">🤖</div>
+          <div>
+            <div class="chat-hdr-ttl">J.P. Morgan Cash Flow Copilot</div>
+            <div class="chat-hdr-sub">Powered by J.P. Morgan AI · Prysmian Group</div>
+          </div>
+          <div class="ai-dot" style="margin-left:auto;"></div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="msg bot">
+            <div class="msg-bubble">👋 Welcome to J.P. Morgan Cash Flow Intelligence Copilot for Prysmian Group.<br><br>I have real-time access to your treasury data across all 10 entities, 13 bank accounts, and 10 ERP systems. I can help you with liquidity analysis, cash forecasting, FX risk, payment optimization, and more.<br><br>What would you like to know?</div>
+            <div class="msg-meta">AI Copilot · J.P. Morgan Payments</div>
+          </div>
+        </div>
+        <div class="chat-footer">
+          <div class="chat-input-row">
+            <input class="chat-input" id="chatInput" type="text" placeholder="Ask about liquidity, forecasts, FX risk, optimization..." onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="chat-send" onclick="sendChat()">Send ↑</button>
+          </div>
+        </div>
+      </div>
+      <!-- Suggestions Panel -->
+      <div>
+        <div class="sug-ttl">💡 Suggested Questions</div>
+        <div class="suggestions-panel">
+          <button class="sug-btn" onclick="askSuggestion(this)"><span class="sug-ico">💧</span>What is our current global liquidity position and which entities have the most idle cash?</button>
+          <button class="sug-btn" onclick="askSuggestion(this)"><span class="sug-ico">🔮</span>Show me the 30-day cash flow forecast for Germany and flag any liquidity risks.</button>
+          <button class="sug-btn" onclick="askSuggestion(this)"><span class="sug-ico">💱</span>What is our total FX exposure and what hedging strategies do you recommend?</button>
+          <button class="sug-btn" onclick="askSuggestion(this)"><span class="sug-ico">📈</span>Where can we optimize working capital across the group this quarter?</button>
+          <button class="sug-btn" onclick="askSuggestion(this)"><span class="sug-ico">🚨</span>Summarize all critical alerts and recommend the top 3 actions I should take today.</button>
+          <button class="sug-btn" onclick="askSuggestion(this)"><span class="sug-ico">🏦</span>Compare our cash performance vs budget and explain the main variances.</button>
+        </div>
+        <div class="copilot-stats">
+          <div class="cps-ttl">Session Stats</div>
+          <div class="cps-row"><div class="cps-lbl">Queries Processed</div><div class="cps-val" id="queryCount">1</div></div>
+          <div class="cps-row"><div class="cps-lbl">Avg Response Time</div><div class="cps-val">1.8s</div></div>
+          <div class="cps-row"><div class="cps-lbl">Data Points Analyzed</div><div class="cps-val">14,280</div></div>
+          <div class="cps-row"><div class="cps-lbl">AI Model Version</div><div class="cps-val">JPM-CFI v4.2</div></div>
+          <div class="cps-row"><div class="cps-lbl">Entities Covered</div><div class="cps-val">10 / 10</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ══ -->
+<div class="footer">
+  <div>
+    <span class="footer-brand">J.P. Morgan Payments</span>
+    <span style="color:var(--border-gold);margin:0 10px;">·</span>
+    Cash Flow Intelligence for Prysmian Group
+    <span style="color:var(--border-gold);margin:0 10px;">·</span>
+    <span class="footer-designers">Designed by: Bahar Abedi & Mahsa Hekmati</span>
+  </div>
+  <div class="footer-right">
+    <div class="f-status"><div class="ai-dot" style="background:var(--positive)"></div>All Systems Operational</div>
+    <div>13 Banks Connected</div>
+    <div>10 ERPs Live</div>
+  </div>
+</div>
+
+</div><!-- /shell -->
+
+<script>
+/* ═══════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════ */
+const sectionIds = ['dashboard','forecast','alerts','copilot'];
+let chartMain=null,chartCat=null,chartEntity=null,chartFc=null,chartFcEntity=null,chartFx=null;
+let currentPeriod=30,currentMode='combined',currentScenario='base',currentFcView='daily';
+let queryCount=1;
+
+function showSection(id,btn){
+  sectionIds.forEach(s=>{
+    document.getElementById('sec-'+s).classList.remove('active');
+  });
+  document.querySelectorAll('.nav-pill').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='forecast') setTimeout(initForecastCharts,50);
+  if(id==='dashboard' && dashStep===2) setTimeout(initDashCharts,50);
+}
+
+/* ═══════════════════════════════════
+   DASHBOARD STEPS
+═══════════════════════════════════ */
+let dashStep=0;
+let aggDone=false, aiDone=false;
+
+function goDashStep(idx){
+  if(idx===1 && !aggDone){
+    pulse('startAggBtn'); return;
+  }
+  if(idx===2 && !aiDone){
+    pulse('runAIBtn'); return;
+  }
+  dashStep=idx;
+  for(let i=0;i<3;i++){
+    const s=document.getElementById('sc-'+i);
+    s.classList.remove('active');
+    const bar=document.getElementById('dstep-'+i);
+    bar.classList.remove('active','done');
+    if(i<idx) bar.classList.add('done'), bar.querySelector('.ds-num').textContent='✓';
+    else if(i===idx) bar.classList.add('active');
+    else bar.querySelector('.ds-num').textContent=i+1;
+  }
+  document.getElementById('sc-'+idx).classList.add('active');
+  if(idx===2) setTimeout(initDashCharts,80);
+}
+
+function pulse(id){
+  const el=document.getElementById(id);
+  el.style.transform='scale(1.05)';
+  setTimeout(()=>el.style.transform='',300);
+}
+
+/* ── AGGREGATION ── */
+const bankNames=['J.P. Morgan — NY','UniCredit — IT','Intesa Sanpaolo','BNP Paribas — FR','Deutsche Bank','HSBC — UK','Barclays','Bank of America','Citi — NY','Santander — ES','ICBC — CN','ANZ — AU','Emirates NBD'];
+const erpNames=['SAP S/4HANA — Core','SAP Ariba — Procurement','Oracle Financials','Kyriba TMS','ION Treasury','Coupa — AP','Salesforce CRM','Workday HCM','Bloomberg Data','FX Rates Feed'];
+let aggInterval=null;
+
+function startAggregation(){
+  if(aggInterval) return;
+  const btn=document.getElementById('startAggBtn');
+  btn.disabled=true;
+  btn.textContent='Connecting...';
+  let prog=0,total=23,bankC=0,erpC=0;
+  aggInterval=setInterval(()=>{
+    if(prog<total){
+      if(prog<13){
+        const el=document.getElementById('bank-'+prog);
+        if(el) el.classList.add('connected');
+        bankC++;
+        document.getElementById('bankCount').textContent=bankC+' / 13';
+        document.getElementById('progressInfo').textContent='Connecting to '+bankNames[prog]+'...';
+      } else {
+        const ei=prog-13;
+        const el=document.getElementById('erp-'+ei);
+        if(el) el.classList.add('connected');
+        erpC++;
+        document.getElementById('erpCount').textContent=erpC+' / 10';
+        document.getElementById('progressInfo').textContent='Syncing '+erpNames[ei]+'...';
+      }
+      const pct=Math.round((prog+1)/total*100);
+      document.getElementById('progressFill').style.width=pct+'%';
+      document.getElementById('progressPct').textContent=pct+'%';
+      prog++;
+    } else {
+      clearInterval(aggInterval);
+      document.getElementById('progressInfo').innerHTML='<strong style="color:var(--positive)">✅ All 13 Banks + 10 ERPs Connected — 14,280 transactions loaded. Manual work: 0 hrs/week.</strong>';
+      document.getElementById('categorizeBtn').disabled=false;
+      document.getElementById('aggStatus').textContent='✓ Ready to categorize';
+      aggDone=true;
+      showTxPreview();
+    }
+  },140);
+}
+
+const txData=[
+  {date:'Mon 14',entity:'Prysmian US',desc:'AR — Southwire Co.',amount:'+$1,842,000',type:'inflow',cat:'AR Collections'},
+  {date:'Mon 14',entity:'Draka USA',desc:'AP — Copper Supplier',amount:'−$634,000',type:'outflow',cat:'Commodity Purchase'},
+  {date:'Mon 14',entity:'P. Italy',desc:'Interco — To Germany',amount:'−$2,100,000',type:'outflow',cat:'Intercompany'},
+  {date:'Tue 15',entity:'Prysmian UK',desc:'AR — National Grid',amount:'+$3,200,000',type:'inflow',cat:'AR Collections'},
+  {date:'Tue 15',entity:'P. Germany',desc:'AP — Nexans Settlement',amount:'−$890,000',type:'outflow',cat:'AP Payments'},
+  {date:'Tue 15',entity:'All Entities',desc:'Payroll — Semi-monthly',amount:'−$1,560,000',type:'outflow',cat:'Payroll'},
+  {date:'Wed 16',entity:'P. Brazil',desc:'FX Conversion USD→BRL',amount:'+$780,000',type:'inflow',cat:'FX / Treasury'},
+  {date:'Wed 16',entity:'P. Australia',desc:'AR — Ausgrid',amount:'+$1,120,000',type:'inflow',cat:'AR Collections'},
+  {date:'Thu 17',entity:'P. Canada',desc:'AP — Aluminimum Corp',amount:'−$445,000',type:'outflow',cat:'Commodity Purchase'},
+  {date:'Thu 17',entity:'Draka USA',desc:'AR — Comcast Cable',amount:'+$2,670,000',type:'inflow',cat:'AR Collections'},
+];
+
+function showTxPreview(){
+  document.getElementById('txPreview').style.display='block';
+  const tbody=document.getElementById('txTbody');
+  tbody.innerHTML='';
+  txData.forEach((tx,i)=>{
+    setTimeout(()=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${tx.date}</td><td>${tx.entity}</td><td>${tx.desc}</td>
+        <td style="font-weight:700;color:${tx.type==='inflow'?'var(--positive)':'var(--negative)'}">${tx.amount}</td>
+        <td><span class="tx-badge ${tx.type}">${tx.type}</span></td>
+        <td><span class="tx-cat">${tx.cat}</span></td>`;
+      tbody.appendChild(tr);
+    },i*120);
+  });
+}
+
+function catTxAndNext(){
+  goDashStep(1);
+}
+
+/* ── AI PROCESSING ── */
+const aiStepDescs=[
+  {dur:2200,msg:'Analyzing 36 months of payment history...'},
+  {dur:2500,msg:'Mapping commodity price correlations...'},
+  {dur:1800,msg:'Running isolation forest anomaly model...'},
+  {dur:2800,msg:'Training LSTM on 91-day horizon...'},
+];
+
+function runAI(){
+  const btn=document.getElementById('runAIBtn');
+  btn.disabled=true;
+  btn.textContent='Processing...';
+  let cur=0;
+  function nextStep(){
+    if(cur>=4){
+      document.getElementById('aiPct').textContent='100%';
+      document.getElementById('aiProgressFill').style.width='100%';
+      document.getElementById('aiProgressInfo').innerHTML='<strong style="color:var(--positive)">✅ AI Analysis Complete — 14,280 transactions processed in 9.3 seconds. Manual: 4+ hours.</strong>';
+      document.getElementById('viewResultsBtn').disabled=false;
+      aiDone=true;
+      return;
+    }
+    const step=document.getElementById('aiStep-'+cur);
+    const stat=document.getElementById('aiStat-'+cur);
+    step.classList.add('active');
+    stat.innerHTML='<span class="spin">⟳</span> Processing...';
+    stat.style.color='var(--gold)';
+    document.getElementById('aiProgressInfo').textContent=aiStepDescs[cur].msg;
+    setTimeout(()=>{
+      step.classList.remove('active');
+      step.classList.add('done');
+      stat.innerHTML='✅ Complete';
+      stat.style.color='var(--positive)';
+      const pct=Math.round((cur+1)/4*100);
+      document.getElementById('aiPct').textContent=pct+'%';
+      document.getElementById('aiProgressFill').style.width=pct+'%';
+      cur++;
+      setTimeout(nextStep,400);
+    },aiStepDescs[cur].dur);
+  }
+  nextStep();
+}
+
+/* ── RESULT COUNTERS ── */
+function animCounter(id,end,decimals=0,prefix=''){
+  const el=document.getElementById(id);
+  if(!el) return;
+  let cur=0,steps=60;
+  const inc=end/steps;
+  const t=setInterval(()=>{
+    cur+=inc;
+    if(cur>=end){cur=end;clearInterval(t);}
+    el.textContent=prefix+(decimals?cur.toFixed(decimals):Math.round(cur).toLocaleString());
+  },25);
+}
+
+/* ═══════════════════════════════════
+   CHART INIT — DASHBOARD RESULTS
+═══════════════════════════════════ */
+function initDashCharts(){
+  animCounter('r-balance',124.6,1);
+  animCounter('r-accuracy',97.3,1);
+  animCounter('r-savings',520);
+  if(chartMain) return;
+  buildMainChart();
+  buildCatChart();
+  buildEntityChart();
+}
+
+function buildMainChart(){
+  const ctx=document.getElementById('mainChart');
+  if(!ctx) return;
+  if(chartMain){chartMain.destroy();chartMain=null;}
+  const n=currentPeriod;
+  const labels=[];
+  const days=['Mon','Tue','Wed','Thu','Fri'];
+  for(let i=0;i<n;i++) labels.push(days[i%5]+' '+(i+1));
+  const inflows=Array.from({length:n},()=>+(Math.random()*4+2).toFixed(2));
+  const outflows=Array.from({length:n},()=>+(Math.random()*3+1.5).toFixed(2));
+  const net=inflows.map((v,i)=>+(v-outflows[i]).toFixed(2));
+  const forecast=Array.from({length:n},(_,i)=>+(net[i]*(0.95+Math.random()*.1)).toFixed(2));
+  let datasets;
+  if(currentMode==='combined'){
+    datasets=[
+      {label:'Inflows',data:inflows,backgroundColor:'rgba(76,175,130,0.32)',borderColor:'rgba(76,175,130,0)',type:'bar',borderRadius:2,barPercentage:.85,categoryPercentage:.8,order:2},
+      {label:'Outflows',data:outflows.map(v=>-v),backgroundColor:'rgba(224,90,90,0.32)',borderColor:'rgba(224,90,90,0)',type:'bar',borderRadius:2,barPercentage:.85,categoryPercentage:.8,order:3},
+      {label:'AI Forecast',data:forecast,type:'line',borderColor:'rgba(201,168,76,.5)',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false,tension:.42,order:0},
+    ];
+  } else if(currentMode==='net'){
+    datasets=[
+      {label:'Net Position',data:net,type:'line',borderColor:'var(--gold)',borderWidth:2,pointRadius:0,fill:{target:'origin',above:'rgba(201,168,76,.08)',below:'rgba(224,90,90,.08)'},tension:.42,order:0},
+    ];
+  } else {
+    datasets=[
+      {label:'AI Forecast',data:forecast,type:'line',borderColor:'var(--gold)',borderWidth:2,borderDash:[6,4],pointRadius:0,fill:false,tension:.42,order:0},
+      {label:'Actual',data:net,type:'line',borderColor:'rgba(76,175,130,.8)',borderWidth:1.5,pointRadius:0,fill:false,tension:.42,order:1},
+    ];
+  }
+  chartMain=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets},
+    options:chartOpts({y:{ticks:{color:'#8ea3c3',font:{size:10},callback:v=>'$'+v+'M'},grid:{color:'rgba(255,255,255,0.05)'},border:{color:'rgba(255,255,255,0.06)'}}}),
+  });
+}
+
+function buildCatChart(){
+  const ctx=document.getElementById('catChart');
+  if(!ctx) return;
+  if(chartCat){chartCat.destroy();chartCat=null;}
+  chartCat=new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:['AP Payments','AR Collections','FX / Interco','Payroll','Commodity','Other'],
+      datasets:[{data:[32,28,18,12,7,3],backgroundColor:['#c9a84c','#4caf82','#3b8bd4','#8b6fcb','#e05a5a','#8ea3c3'],borderColor:'#152847',borderWidth:2,hoverOffset:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:ttOpts(ctx=>ctx.label+': '+ctx.parsed+'%')}},
+  });
+}
+
+function buildEntityChart(){
+  const ctx=document.getElementById('entityChart');
+  if(!ctx) return;
+  if(chartEntity){chartEntity.destroy();chartEntity=null;}
+  chartEntity=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:['Prysmian IT','Prysmian US','Draka USA','P. Germany','P. UK','Others'],
+      datasets:[{label:'Net $M',data:[18.4,12.1,7.6,4.1,3.8,1.4],backgroundColor:['rgba(201,168,76,.8)','rgba(201,168,76,.65)','rgba(201,168,76,.5)','rgba(201,168,76,.38)','rgba(201,168,76,.27)','rgba(201,168,76,.18)'],borderColor:'rgba(201,168,76,.8)',borderWidth:1,borderRadius:3}]
+    },
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:ttOpts(ctx=>'$'+ctx.parsed.x.toFixed(1)+'M')},scales:{x:{ticks:{color:'#8ea3c3',font:{size:9},callback:v=>'$'+v+'M'},grid:{color:'rgba(255,255,255,0.05)'},border:{color:'rgba(255,255,255,0.06)'}},y:{ticks:{color:'#8ea3c3',font:{size:9}},grid:{color:'rgba(255,255,255,0.03)'},border:{color:'rgba(255,255,255,0.06)'}}}},
+  });
+}
+
+/* ═══════════════════════════════════
+   FORECAST CHARTS
+═══════════════════════════════════ */
+function initForecastCharts(){
+  buildFcChart();
+  if(!chartFcEntity) buildFcEntityChart();
+  if(!chartFx) buildFxChart();
+}
+
+function buildFcChart(){
+  const ctx=document.getElementById('forecastChart');
+  if(!ctx) return;
+  if(chartFc){chartFc.destroy();chartFc=null;}
+  const n=currentFcView==='daily'?91:13;
+  const labels=Array.from({length:n},(_,i)=>currentFcView==='daily'?'D'+(i+1):'W'+(i+1));
+  const mult=currentScenario==='optimistic'?1.18:currentScenario==='stress'?.78:1;
+  const inflows=Array.from({length:n},()=>+(( Math.random()*5+3)*mult).toFixed(2));
+  const outflows=Array.from({length:n},()=>(+(Math.random()*4+2)*mult).toFixed(2));
+  const net=inflows.map((v,i)=>+(v-outflows[i]).toFixed(2));
+  const fcColor=currentScenario==='optimistic'?'#4caf82':currentScenario==='stress'?'#e05a5a':'#c9a84c';
+  chartFc=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Inflows',data:inflows,backgroundColor:'rgba(76,175,130,0.13)',borderColor:'rgba(76,175,130,.6)',borderWidth:1.5,fill:true,tension:.42,pointRadius:0,order:2},
+        {label:'Outflows',data:outflows.map(v=>-v),backgroundColor:'rgba(224,90,90,0.1)',borderColor:'rgba(224,90,90,.5)',borderWidth:1.5,fill:true,tension:.42,pointRadius:0,order:3},
+        {label:'Net Position',data:net,backgroundColor:'rgba(201,168,76,0.07)',borderColor:fcColor,borderWidth:2.5,fill:true,tension:.42,pointRadius:0,order:0},
+      ]
+    },
+    options:chartOpts({y:{ticks:{color:'#8ea3c3',font:{size:10},callback:v=>'$'+v+'M'},grid:{color:'rgba(255,255,255,0.05)'},border:{color:'rgba(255,255,255,0.06)'}}}),
+  });
+}
+
+function buildFcEntityChart(){
+  const ctx=document.getElementById('fcEntityChart');
+  if(!ctx) return;
+  chartFcEntity=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:['IT','US','DE','UK','CA','BR','AU','CN','MX','ME'],
+      datasets:[
+        {label:'Inflow',data:[42,28,18,14,9,7,6,5,4,3],backgroundColor:'rgba(76,175,130,.55)',borderRadius:3,borderColor:'rgba(76,175,130,.8)',borderWidth:1},
+        {label:'Outflow',data:[-31,-19,-14,-11,-7,-5,-4,-4,-3,-2],backgroundColor:'rgba(224,90,90,.45)',borderRadius:3,borderColor:'rgba(224,90,90,.7)',borderWidth:1},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:ttOpts(ctx=>'$'+Math.abs(ctx.parsed.y)+'M')},scales:{x:{stacked:false,ticks:{color:'#8ea3c3',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#8ea3c3',font:{size:9},callback:v=>'$'+Math.abs(v)+'M'},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+}
+
+function buildFxChart(){
+  const ctx=document.getElementById('fxChart');
+  if(!ctx) return;
+  chartFx=new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:['EUR Unhedged','EUR Hedged','GBP Unhedged','BRL Exposed','CNY Exposed','Other'],
+      datasets:[{data:[28,22,18,14,10,8],backgroundColor:['#e05a5a','#4caf82','#f5a623','#8b6fcb','#3b8bd4','#8ea3c3'],borderColor:'#152847',borderWidth:2}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{labels:{color:'#8ea3c3',font:{size:10},boxWidth:10}},tooltip:ttOpts(ctx=>ctx.label+': '+ctx.parsed+'%')}}
+  });
+}
+
+/* ═══════════════════════════════════
+   COPILOT
+═══════════════════════════════════ */
+const copilotResponses={
+  'liquidity':'Based on real-time data across all 10 Prysmian entities:\n\n💰 <strong>Total Global Cash: $124.6M</strong>\n• Prysmian Italy: $42.3M (34% of total)\n• Prysmian US: $28.1M (23%)\n• Others: $54.2M\n\n⚠️ <strong>Idle Cash Alert:</strong> $18.4M sits underutilized across 5 subsidiaries. Auto-sweeping to the master treasury pool would generate ~$142K in additional interest income at current rates.',
+  'forecast':'<strong>30-Day Germany Cash Forecast:</strong>\n\n📉 Projected Net: <strong style="color:#e05a5a">−$4.1M</strong> (91% confidence)\n\n🚨 <strong>Key Risk:</strong> Overlapping supplier payments (Nexans €2.1M + Raw Material €1.8M) and delayed AR collections from Siemens Energy (overdue $1.4M) create a liquidity gap around Day 22–26.\n\n✅ <strong>AI Recommendation:</strong> Pre-fund Germany account by $5M from Italy master pool by Day 18 to avoid shortfall.',
+  'fx':'<strong>FX Exposure Summary:</strong>\n\n🌍 Total Unhedged: <strong style="color:#f5a623">€12.2M + £4.3M + BRL 28M</strong>\n\n• EUR/USD: €12.2M unhedged — 2% adverse move = $244K loss\n• GBP/USD: £4.3M unhedged — 2% adverse move = $86K loss\n\n✅ <strong>AI Recommendation:</strong> Execute 90-day forward contract on EUR/USD at current rate of 1.0841. Estimated cost: $48K. Potential savings vs unhedged: up to $244K.',
+  'working capital':'<strong>Working Capital Optimization Opportunities:</strong>\n\n1. 💳 <strong>Early Payment Discount:</strong> 3 key suppliers offer 2/10 net 30 terms. Capturing all = $340K annual savings.\n\n2. 📥 <strong>AR Acceleration:</strong> $9.7M from top 3 customers is 14 days overdue. Automated dunning could collect $6.2M within 5 days.\n\n3. 🔄 <strong>Supply Chain Finance:</strong> Extending payment terms to 60 days for 12 mid-tier suppliers unlocks $8.4M in free cash flow.',
+  'alerts':'<strong>Top 3 Actions for Today:</strong>\n\n🔴 <strong>1. Germany Liquidity (URGENT)</strong>\nPre-fund Prysmian Germany from Italy master pool — $5M transfer. Prevents Day-22 shortfall. Estimated time: 2 minutes via SWIFT GPI.\n\n🔴 <strong>2. FX Hedge EUR/USD</strong>\nExecute 90-day forward on €12.2M at 1.0841. Protects against adverse EUR movement. Saves up to $244K.\n\n🔴 <strong>3. Brazil Payment Anomaly</strong>\nHold 3 flagged outflows ($2.3M total) pending compliance verification. Pattern deviates 4.7σ from baseline.',
+  'budget':'<strong>Cash Performance vs Budget:</strong>\n\n📊 Global Cash: $124.6M vs Budget $118.2M → <strong style="color:#4caf82">+$6.4M (+5.4%)</strong>\n\n<strong>Key Variances:</strong>\n• 📈 Italy +$8.1M: Accelerated AR collections from Enel and Terna\n• 📈 US +$3.2M: Strong Q3 cable sales to data center sector\n• 📉 Germany −$2.8M: Raw material cost spike (+14% aluminium)\n• 📉 Brazil −$2.1M: BRL depreciation impact on USD reporting',
+};
+
+function getResponse(q){
+  const ql=q.toLowerCase();
+  if(ql.includes('liquid')) return copilotResponses['liquidity'];
+  if(ql.includes('forecast')||ql.includes('germany')) return copilotResponses['forecast'];
+  if(ql.includes('fx')||ql.includes('hedg')||ql.includes('currenc')) return copilotResponses['fx'];
+  if(ql.includes('working capital')||ql.includes('optim')) return copilotResponses['working capital'];
+  if(ql.includes('alert')||ql.includes('action')||ql.includes('today')) return copilotResponses['alerts'];
+  if(ql.includes('budget')||ql.includes('variance')||ql.includes('performance')) return copilotResponses['budget'];
+  return `I've analyzed Prysmian Group's treasury data for "<em>${q}</em>".\n\nBased on current data across 10 entities and 14,280 transactions, I can see relevant patterns in cash flow, liquidity, and risk metrics.\n\nFor a more specific analysis, try asking about liquidity positions, entity forecasts, FX exposure, or optimization opportunities. I have full visibility into all accounts and ERPs in real time.`;
+}
+
+function sendChat(){
+  const inp=document.getElementById('chatInput');
+  const q=inp.value.trim();
+  if(!q) return;
+  addMsg(q,'user');
+  inp.value='';
+  const typing=addTyping();
+  setTimeout(()=>{
+    removeTyping(typing);
+    const resp=getResponse(q);
+    addMsg(resp,'bot');
+    queryCount++;
+    document.getElementById('queryCount').textContent=queryCount;
+  },Math.random()*800+1000);
+}
+
+function askSuggestion(btn){
+  const q=btn.querySelector('span.sug-ico').nextSibling.textContent.trim();
+  document.getElementById('chatInput').value=q;
+  sendChat();
+}
+
+function addMsg(text,role){
+  const div=document.createElement('div');
+  div.className='msg '+role;
+  const bubble=document.createElement('div');
+  bubble.className='msg-bubble';
+  bubble.innerHTML=text.replace(/\n/g,'<br>');
+  const meta=document.createElement('div');
+  meta.className='msg-meta';
+  meta.textContent=role==='user'?'You':'AI Copilot · J.P. Morgan Payments';
+  div.appendChild(bubble);
+  div.appendChild(meta);
+  const msgs=document.getElementById('chatMessages');
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  return div;
+}
+
+function addTyping(){
+  const div=document.createElement('div');
+  div.className='msg bot';
+  div.innerHTML='<div class="msg-bubble" style="padding:14px 18px;"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>';
+  document.getElementById('chatMessages').appendChild(div);
+  document.getElementById('chatMessages').scrollTop=99999;
+  return div;
+}
+function removeTyping(el){el.remove();}
+
+/* ═══════════════════════════════════
+   CONTROLS
+═══════════════════════════════════ */
+function setPeriod(btn,days){
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentPeriod=days;
+  if(chartMain) buildMainChart();
+}
+function setMode(btn,mode){
+  document.querySelectorAll('.chart-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentMode=mode;
+  buildMainChart();
+}
+function refreshMain(){ if(chartMain) buildMainChart(); }
+function setScenario(btn,sc){
+  document.querySelectorAll('.sc-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentScenario=sc;
+  const labels={base:'Base Case — most likely scenario based on historical patterns',optimistic:'Optimistic — accelerated AR collections, stable commodity prices',stress:'Stress Test — delayed payments, adverse FX, raw material spike +20%'};
+  document.getElementById('forecastScenarioLabel').textContent=labels[sc];
+  buildFcChart();
+}
+function setFcView(btn,v){
+  document.querySelectorAll('.chart-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFcView=v;
+  buildFcChart();
+}
+function dismissAlert(btn){
+  const card=btn.closest('.alert-card');
+  card.style.transition='opacity .4s,transform .4s';
+  card.style.opacity='0';
+  card.style.transform='translateX(20px)';
+  setTimeout(()=>card.remove(),400);
+}
+
+/* ═══════════════════════════════════
+   CHART HELPERS
+═══════════════════════════════════ */
+function chartOpts(extra={}){
+  return {
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{backgroundColor:'#0f1f3d',borderColor:'rgba(201,168,76,.35)',borderWidth:1,titleColor:'#c9a84c',bodyColor:'#8ea3c3',padding:10,callbacks:{label:ctx=>'  '+ctx.dataset.label+': $'+Math.abs(ctx.parsed.y)+'M'}}},
+    scales:{
+      x:{ticks:{color:'#8ea3c3',font:{size:10},maxRotation:0,maxTicksLimit:12},grid:{color:'rgba(255,255,255,0.04)'},border:{color:'rgba(255,255,255,0.06)'}},
+      y:extra.y||{}
+    }
+  };
+}
+function ttOpts(labelFn){
+  return {backgroundColor:'#0f1f3d',borderColor:'rgba(201,168,76,.35)',borderWidth:1,titleColor:'#c9a84c',bodyColor:'#8ea3c3',padding:10,callbacks:{label:ctx=>'  '+labelFn(ctx)}};
+}
+</script>
+</body>
+</html>
